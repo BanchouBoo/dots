@@ -45,6 +45,9 @@ vec4 grain_palette[] = vec4[](
 #ifndef GRAIN_OPACITY
 #define GRAIN_OPACITY 0.035
 #endif
+#ifndef GRAIN_SIZE
+#define GRAIN_SIZE 1.2
+#endif
 
 vec4 grain_old(vec4 color, vec2 uv) {
     float seconds = time / 1000.0;
@@ -84,11 +87,12 @@ vec4 grain_old(vec4 color, vec2 uv) {
     return color;
 }
 
-vec4 grain(vec4 color, vec2 uv) {
+vec4 grain(vec4 color, vec2 uv, vec2 resolution) {
     float seconds = time / 1000.0;
     // .36593 is a random number, just to ensure the offset isn't stuck on whole-number multiples
     vec2 offset = fract(vec2(floor(seconds * GRAIN_INTERVAL)) * .36593);
-    vec2 seed = fract(uv + offset);
+    vec2 quantized_uv = floor(uv * resolution / GRAIN_SIZE) * GRAIN_SIZE / resolution;
+    vec2 seed = fract(quantized_uv + offset);
     // grain between -1 and 1
     float grain = (fract(sin(dot(seed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 2.0;
 
@@ -194,7 +198,7 @@ vec4 window_shader() {
 #endif
 
 #ifdef GRAIN_ENABLED
-    color = grain(color, uv);
+    color = grain(color, uv, texsize);
 #endif
 
     return default_post_processing(color);
